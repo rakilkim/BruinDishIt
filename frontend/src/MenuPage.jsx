@@ -3,7 +3,7 @@ import { fetchDiningHall } from "./api/dining";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import "./styles/DiningPage.css";
+import "./styles/MenuPage.css";
 import { MEALS } from "./data/mealLabels"
 
 import {
@@ -27,7 +27,7 @@ import PacificClock from "./components/PacificClock";
 import BackToTop from "./components/BackToTop";
 import RatingBox from "./components/RatingBox";
 
-const DiningPage = () => {
+const MenuPage = () => {
 
   // Identify dining location being fetched
   const { name } = useParams();
@@ -527,4 +527,4 @@ const DiningPage = () => {
   )
 }
 
-export default DiningPage
+export default MenuPage

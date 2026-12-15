@@ -77,7 +77,7 @@ export const updateProfilePic = async (req, res) => {
     return res.status(400).json({ error: "No file provided." });
   }
   try {
-    const userId = req.user.id; //Same as above, the req should store the user document that is doing this action
+    const userId = req.user.id;
 
     // Fetch the old user first to check if the user exists and get the old profile image URL
     const oldUser = await User.findById(userId);

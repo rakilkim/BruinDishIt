@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchAllMenuItems } from "./api/dining";
 import { fetchDiningHall } from "./api/dining";
-import "./styles/DiningPage.css";
+import "./styles/MenuPage.css";
 import {
   Box,
   Button,
@@ -23,7 +23,7 @@ import BackToTop from "./components/BackToTop";
 import CommentDrawer from "./CommentDrawer";
 import RatingBox from "./components/RatingBox"
 
-const DiningItemsPage = () => {
+const PastDishesPage = () => {
   const { name } = useParams();
 
   const [hall, setHall] = useState(null);
@@ -355,4 +355,4 @@ const DiningItemsPage = () => {
   );
 };
 
-export default DiningItemsPage;
+export default PastDishesPage;
