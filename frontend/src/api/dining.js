@@ -1,21 +1,5 @@
-import { authFetch } from "./auth";
+import { authFetch, parseErrorMessage } from "./authHelpers.js";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
-
-async function parseErrorMessage(response) {
-  try {
-    const payload = await response.json();
-    if (payload && typeof payload.message === "string") {
-      return payload.message;
-    }
-    if (payload && typeof payload.error === "string") { // backend errors too
-      return payload.error;
-    }
-  } catch {
-    // Ignore JSON parse errors.
-  }
-
-  return `Request failed (${response.status})`;
-}
 
 // Fetch the daily menu for a specific dining hall and date from the database .
 export async function fetchDailyMenu(hallSlug, { date, signal } = {}) {
