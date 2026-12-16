@@ -174,8 +174,10 @@ export async function getUserProfileAndReviews(userId) {
   return response.json();
 }
 
-export async function updateProfilePic(profileImageURL) {
-  const body = JSON.stringify({ profileImageURL });
+export async function updateProfilePic(imageFile) {
+
+  const body = new FormData();
+  body.append("image", imageFile); // "image" matches upload.single("image") on the backend
 
   const response = await fetch(`${API_BASE_URL}/api/auth/updateProfilePic`, {
     method: "PATCH",
@@ -188,23 +190,6 @@ export async function updateProfilePic(profileImageURL) {
   }
 
   return response.json();
-}
-
-export async function uploadImage(file) {
-  const formData = new FormData();
-  formData.append("image", file); // "image" matches upload.single("image") on the backend
-
-  const url = new URL(`/api/auth/uploadImage`, API_BASE_URL);
-
-  const response = await fetch(url, {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) throw new Error("Image upload failed.");
-
-  const data = await response.json();
-  return data.url;
 }
 
 export function saveAuthSession({ token, user }) {

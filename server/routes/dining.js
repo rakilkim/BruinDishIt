@@ -74,9 +74,11 @@ async function getAverageRatingMap(itemIds) {
 }
 
 // Shape review documents for the existing CommentDrawer UI.
-const mapReviewForDrawer = (review) => ({
+const mapReviewForDrawer = (review, author = null) => ({
 	id: review._id,
-	userId: review.userId,
+	userId: author
+		? { _id: author._id, profileImageURL: author.profileImageURL }
+		: review.userId,
 	user: review.user,
 	date: review.date,
 	review: review.text,
@@ -250,54 +252,100 @@ async function updateDiningHallTotalReviewCount(hallSlug) {
 	await DiningHall.findByIdAndUpdate(hall._id, { totalReviewCount });
 }
 
+
+const uploadImage = async (file) => {
+	if (!file) {
+		throw new Error("No file provided.");
+	}
+	// Generate a unique filename using UUID and preserve the original file extension
+	const ext = file.originalname.split(".").pop();
+	const key = `reviews/${crypto.randomUUID()}.${ext}`;
+
+	// Upload file to R2
+	await r2.send(new PutObjectCommand({
+		Bucket: process.env.R2_BUCKET_NAME,
+		Key: key,
+		Body: file.buffer,
+		ContentType: file.mimetype,
+	}));
+
+	// Build the public URL to access the uploaded image
+	const url = `${process.env.R2_PUBLIC_URL}/${key}`;
+	return { url, key };
+};
+const deleteImage = async (key) => {
+	if (!key) return;
+	await r2.send(new DeleteObjectCommand({
+		Bucket: process.env.R2_BUCKET_NAME,
+		Key: key,
+	}));
+};
+// Configure multer to hold uploaded files in memory and limit file size to 5MB
+const upload = multer({
+	storage: multer.memoryStorage(),
+	limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+});
 // Create a new review for a menu item.
 async function createReview(id, idField, req, res, next) {
+	if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+		return res.status(400).json({ message: "Valid id is required." });
+	}
 	try {
-		if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-			return res.status(400).json({ message: "Valid id is required." });
-		}
-
 		const text = String(req.body.text || "").trim();
 		const rating = Number(req.body.rating);
-		const user = req.user.username;
-		const userId = req.user.id || req.user._id;
-		const imageUrl = req.body.imageUrl || null;
-
-		//if (!text) return res.status(400).json({ message: "Review text is required." });
 		if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
 			return res.status(400).json({ message: "Rating must be between 0.5 and 5." });
 		}
+		const user = req.user.username;
+		const userId = req.user.id || req.user._id;
+		const { url: newImageUrl, key: newImageKey } = req.file ? await uploadImage(req.file) : { url: null, key: null };
 
-		const created = await Review.create({
-			[idField]: id,  // either "itemId" or "hallId"
-			user, userId, rating, text, imageUrl,
-			date: new Date(),
-		});
-		const review = await created.populate('userId', 'profileImageURL');
-
-		await updateReviewStats(id, idField);
-		if (idField === "itemId") {
-			const item = await MenuItem.findById(id).select("hallName").lean();
-			if (item) {
-				await updateDiningHallTotalReviewCount(item.hallName);
+		let created;
+		try {
+			created = await Review.create({
+				[idField]: id,  // either "itemId" or "hallId"
+				user, userId, rating, text, imageUrl: newImageUrl,
+				date: new Date(),
+			});
+		} catch (dbError) {
+			try {
+				if (newImageKey) {
+					await deleteImage(newImageKey);
+				}
+			} catch (cleanupError) {
+				console.error("Failed to delete newly uploaded image:", cleanupError);
 			}
-		} else if (idField === "hallId") {
-			const hall = await DiningHall.findById(id).select("slug").lean();
-			if (hall) {
-				await updateDiningHallTotalReviewCount(hall.slug);
-			}
+			throw dbError;
 		}
 
-		return res.status(201).json({ review: mapReviewForDrawer(review) });
+		try {
+			await updateReviewStats(id, idField);
+			if (idField === "itemId") {
+				const item = await MenuItem.findById(id).select("hallName").lean();
+				if (item) {
+					await updateDiningHallTotalReviewCount(item.hallName);
+				}
+			} else if (idField === "hallId") {
+				const hall = await DiningHall.findById(id).select("slug").lean();
+				if (hall) {
+					await updateDiningHallTotalReviewCount(hall.slug);
+				}
+			}
+		} catch (error) {
+			console.error("Failed to update review stats or dining hall total review count:", error);
+		}
+
+		return res.status(201).json({ review: mapReviewForDrawer(created, req.user) });
 	} catch (error) {
-		return next(error);
+		console.error("Error creating review:", error);
+		return res.status(500).json({ message: "Error creating review." });
 	}
 }
 // Separate endpoints for uploading reviews for menu items vs dining halls
-router.post("/items/:itemId/reviews", requireAuth, (req, res, next) =>
+router.post("/items/:itemId/reviews", requireAuth, upload.single("image"), (req, res, next) =>
 	createReview(req.params.itemId, "itemId", req, res, next)
 );
-router.post("/halls/:hallId/reviews", requireAuth, (req, res, next) =>
+router.post("/halls/:hallId/reviews", requireAuth, upload.single("image"), (req, res, next) =>
 	createReview(req.params.hallId, "hallId", req, res, next)
 );
 
@@ -313,55 +361,81 @@ async function updateReview(id, idField, reviewId, req, res, next) {
 
 		const text = String(req.body.text || "").trim();
 		const rating = Number(req.body.rating);
-
 		if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
 			return res.status(400).json({ message: "Rating must be between 0.5 and 5." });
 		}
 
-		// Fetch the old review first so we know what image to delete
-		const userId = req.user.id || req.user.userId || req.user._id;
-        const oldReview = await Review.findOne({ _id: reviewId, [idField]: id, userId });
-        if (!oldReview) {
-            return res.status(404).json({ message: "Review not found or you are not the owner." });
-        }
-        const oldImageUrl = oldReview.imageUrl;
-
-		const update = { text, rating, date: new Date() };
-		if (Object.prototype.hasOwnProperty.call(req.body, "imageUrl")) {
-			update.imageUrl = req.body.imageUrl || null;
+		// Fetch the old review first to check if review exists and we know what image to delete
+		const userId = req.user.id;
+		const oldReview = await Review.findOne({ _id: reviewId, [idField]: id, userId });
+		if (!oldReview) {
+			return res.status(404).json({ message: "Review not found or you are not the owner." });
 		}
+		const oldImageUrl = oldReview.imageUrl;
 
-		const review = await Review.findOneAndUpdate(
-			{ _id: reviewId, [idField]: id, userId: userId }, // users can only edit their own reviews
-			update,
-			{ returnDocument: "after", runValidators: true }
-		).populate('userId', 'profileImageURL');
+		const { url: newImageUrl, key: newImageKey } = req.file ? await uploadImage(req.file) : { url: null, key: null };
+		const update = { text, rating, date: new Date() };
+		if (newImageUrl) {
+			update.imageUrl = newImageUrl;
+		}
+		let review;
+		try {
+			review = await Review.findOneAndUpdate(
+				{ _id: reviewId, [idField]: id, userId: userId }, // users can only edit their own reviews
+				update,
+				{ returnDocument: "after", runValidators: true }
+			);
+		} catch (dbError) {
+			try {
+				if (newImageKey) {
+					await deleteImage(newImageKey);
+				}
+			} catch (cleanupError) {
+				console.error("Failed to delete newly uploaded image:", cleanupError);
+			}
+			throw dbError;
+		}
+		if (!review) {
+			try {
+				if (newImageKey) {
+					await deleteImage(newImageKey);
+				}
+			} catch (cleanupError) {
+				console.error("Failed to delete newly uploaded image:", cleanupError);
+			}
+			return res.status(404).json({ message: "Review not found." });
+		}
 
 		// Delete the old image from R2 if it exists and a new one is being uploaded
 		if (update.imageUrl && oldImageUrl && update.imageUrl !== oldImageUrl) {
-			const key = oldImageUrl.replace(`${process.env.R2_PUBLIC_URL}/`, "");
-			await r2.send(new DeleteObjectCommand({
-				Bucket: process.env.R2_BUCKET_NAME,
-				Key: key,
-			}));
+			try {
+				const key = oldImageUrl.replace(`${process.env.R2_PUBLIC_URL}/`, "");
+				await r2.send(new DeleteObjectCommand({
+					Bucket: process.env.R2_BUCKET_NAME,
+					Key: key,
+				}));
+			}
+			catch (cleanupError) {
+				console.error("Failed to delete old image:", cleanupError);
+			}
 		}
 
-		if (!review) {
-			return res.status(404).json({ message: "Review not found or You are not the owner of this review." });
+		try {
+			await updateReviewStats(id, idField);
+		} catch (error) {
+			console.error("Failed to update review stats or dining hall total review count:", error);
 		}
 
-		await updateReviewStats(id, idField);
-
-		return res.json({ review: mapReviewForDrawer(review) });
+		return res.json({ review: mapReviewForDrawer(review, req.user) });
 	} catch (error) {
-		return next(error);
+		return res.status(500).json({ message: "Error updating review." });
 	}
 }
 // Separate endpoints for updating reviews for menu items vs dining halls
-router.put("/items/:itemId/reviews/:reviewId", requireAuth, (req, res, next) =>
+router.put("/items/:itemId/reviews/:reviewId", requireAuth, upload.single("image"), (req, res, next) =>
 	updateReview(req.params.itemId, "itemId", req.params.reviewId, req, res, next)
 );
-router.put("/halls/:hallId/reviews/:reviewId", requireAuth, (req, res, next) =>
+router.put("/halls/:hallId/reviews/:reviewId", requireAuth, upload.single("image"), (req, res, next) =>
 	updateReview(req.params.hallId, "hallId", req.params.reviewId, req, res, next)
 );
 
@@ -420,9 +494,8 @@ async function reactToReview(id, idField, reviewId, req, res, next) {
 		review.dislikes = review.dislikedBy.length;
 
 		await review.save();
-		await review.populate('userId', 'profileImageURL');
 
-		return res.json({ review: mapReviewForDrawer(review) });
+		return res.json({ review: mapReviewForDrawer(review, req.user) });
 	} catch (error) {
 		return next(error);
 	}
@@ -583,38 +656,6 @@ router.get("/halls/:hallSlug", async (req, res, next) => {
 			totalReviewCount: hall.totalReviewCount || 0,
 			hours: hall.hours || {},
 		});
-	} catch (error) {
-		return next(error);
-	}
-});
-
-// Configure multer to hold uploaded files in memory and limit file size to 5MB
-const upload = multer({
-	storage: multer.memoryStorage(),
-	limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-});
-router.post("/uploadImage", upload.single("image"), async (req, res, next) => {
-	try {
-		if (!req.file) {
-			return res.status(400).json({ message: "No file provided." });
-		}
-
-		// Generate a unique filename using UUID and preserve the original file extension
-		const ext = req.file.originalname.split(".").pop();
-		const key = `reviews/${crypto.randomUUID()}.${ext}`;
-
-		// Upload file to R2
-		await r2.send(new PutObjectCommand({
-			Bucket: process.env.R2_BUCKET_NAME,
-			Key: key,
-			Body: req.file.buffer,
-			ContentType: req.file.mimetype,
-		}));
-
-		// Build the public URL to access the uploaded image
-		const url = `${process.env.R2_PUBLIC_URL}/${key}`;
-		return res.json({ url });
-
 	} catch (error) {
 		return next(error);
 	}

@@ -1,4 +1,4 @@
-import { authJsonHeaders, authFetch } from "./auth";
+import { authFetch } from "./auth";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
 async function parseErrorMessage(response) {
@@ -75,12 +75,17 @@ export async function createReview(id, type, payload, { signal } = {}) {
   if (!id) throw new Error('Item or hall id is required.');
   if (type !== "items" && type !== "halls") throw new Error("Invalid review type.");
 
+  const body = new FormData();
+  body.append("text", payload.text);
+  body.append("rating", String(payload.rating));
+  if (payload.imageData instanceof File) {
+    body.append("image", payload.imageData);
+  }
   const url = new URL(`/api/dining/${type}/${encodeURIComponent(id)}/reviews`, API_BASE_URL);
-
   const response = await authFetch(url, {
     method: "POST",
     signal,
-    body: JSON.stringify(payload),
+    body: body,
   });
 
   if (!response.ok) {
@@ -98,15 +103,20 @@ export async function updateReview(id, type, reviewId, payload, { signal } = {})
   }
   if (type !== "items" && type !== "halls") throw new Error("Invalid review type.");
 
+  const body = new FormData();
+  body.append("text", payload.text);
+  body.append("rating", String(payload.rating));
+  if (payload.imageData instanceof File) {
+    body.append("image", payload.imageData);
+  }
   const url = new URL(
     `/api/dining/${type}/${encodeURIComponent(id)}/reviews/${encodeURIComponent(reviewId)}`,
     API_BASE_URL
   );
-
   const response = await authFetch(url, {
     method: "PUT",
     signal,
-    body: JSON.stringify(payload),
+    body: body,
   });
 
   if (!response.ok) {
@@ -196,22 +206,4 @@ export async function fetchDiningHall(slug, { signal } = {}) {
   }
 
   return response.json();
-}
-
-// Upload an image to R2 and get back a URL
-export async function uploadImage(file) {
-  const formData = new FormData();
-  formData.append("image", file); // "image" matches upload.single("image") on the backend
-
-  const url = new URL(`/api/dining/uploadImage`, API_BASE_URL);
-
-  const response = await authFetch(url, {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) throw new Error("Image upload failed.");
-
-  const data = await response.json();
-  return data.url;
 }

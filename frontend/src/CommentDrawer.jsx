@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import heic2any from "heic2any";
 import { getAuthUser } from "./api/auth";
-import { createReview, fetchReviews, reactToReview, updateReview, deleteReview, uploadImage } from "./api/dining";
+import { createReview, fetchReviews, reactToReview, updateReview, deleteReview } from "./api/dining";
 
 import "./styles/CommentDrawer.css";
 
@@ -246,11 +246,10 @@ const CommentDrawer = ({ item, onClose }) => {
 
     const itemType = item.type || "items";
     try {
-      const uploadedUrl = formImageData instanceof File ? await uploadImage(formImageData) : formImageData;
       const payload = {
         text: formText.trim(),
         rating: numericRating,
-        imageUrl: uploadedUrl,
+        imageData: formImageData,
       };
       const response = isEditing
         ? await updateReview(item.id, itemType, editingReviewId, payload)

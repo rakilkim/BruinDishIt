@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Alert } from "@mui/material";
 import heic2any from "heic2any";
-import { getAuthUser, clearAuthSession, getUserProfileAndReviews, uploadImage, deleteAccount } from "./api/auth";
+import { getAuthUser, clearAuthSession, getUserProfileAndReviews, deleteAccount } from "./api/auth";
 import { updatePW, updateProfilePic } from "./api/auth";
 import "./styles/UserProfile.css";
 import {
@@ -120,8 +120,7 @@ function UserProfile() {
 
     try {
       // Changed from newPicURL to use the actual R2 cloud link string from image selector
-      const uploadedUrl = await uploadImage(formImageData);
-      const result = await updateProfilePic(uploadedUrl);
+      const result = await updateProfilePic(formImageData); // Upload and update profile picture in one step
       setSuccessMessage("Profile picture updated successfully!");
       setFormImageData("");
       setFormImageName("");

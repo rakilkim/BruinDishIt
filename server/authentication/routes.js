@@ -6,7 +6,6 @@ import { deleteAccount } from "./deleteAccount.js";
 import { changePassword } from "./changePassword.js";
 import { authMiddleware } from "./authMiddleware.js";
 import { getUserProfileAndReviews } from "./getProfileAndReviews.js";
-import { uploadImage } from "./uploadImage.js";
 import multer from "multer";
 
 
@@ -25,12 +24,10 @@ router.post("/signup", createAccountController);
 router.post("/login", loginController);
 
 router.patch("/changeUsername", authMiddleware, updateUsername);
-router.patch("/updateProfilePic", authMiddleware, updateProfilePic);
+router.patch("/updateProfilePic", authMiddleware, upload.single("image"), updateProfilePic);
 router.patch("/changePW", authMiddleware, changePassword);
 router.delete("/deleteAccount", authMiddleware, deleteAccount);
 
 router.get("/user/:userId", getUserProfileAndReviews); // No authMiddleware here since we want to allow fetching public profiles
-
-router.post("/uploadImage", upload.single("image"), uploadImage);
 
 export default router;

@@ -4,8 +4,8 @@ import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
 import Navbar from './Navbar.jsx'
 import SignIn from './SignIn.jsx'
 import SignUp from './SignUp.jsx'
-import DiningPage from './DiningPage'
-import DiningItemsPage from './DiningItemsPage'
+import MenuPage from './MenuPage'
+import PastDishesPage from './PastDishesPage'
 import UserProfile from './UserProfile.jsx'
 import SessionExpiredPopup from './components/SessionExpiredPopup.jsx'
 import RatingBox from './components/RatingBox.jsx'
@@ -157,8 +157,8 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
-        <Route path="/dining/:name" element={<DiningPage />} />
-        <Route path="/dining/:name/items" element={<DiningItemsPage />} />
+        <Route path="/dining/:name" element={<MenuPage />} />
+        <Route path="/dining/:name/items" element={<PastDishesPage />} />
         <Route path="/user/:id" element={<UserProfile />} />
       </Routes>
       <SessionExpiredPopup />

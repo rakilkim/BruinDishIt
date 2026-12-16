@@ -1,6 +1,8 @@
 import User from "../models/User.js";
-import { DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import crypto from "crypto";
 import r2 from "../services/r2.js";
+
 
 export const updateUsername = async (req, res) => {
   try {
@@ -40,42 +42,87 @@ export const updateUsername = async (req, res) => {
   }
 };
 
+const uploadImage = async (file) => {
+  if (!file) {
+    throw new Error("No file provided.");
+  }
+
+  // Generate a unique filename using UUID and preserve the original file extension
+  const ext = file.originalname.split(".").pop();
+  const key = `ProfilePics/${crypto.randomUUID()}.${ext}`;
+
+  // Upload file to R2
+  await r2.send(new PutObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME,
+    Key: key,
+    Body: file.buffer,
+    ContentType: file.mimetype,
+  }));
+
+  // Build the public URL to access the uploaded image
+  const url = `${process.env.R2_PUBLIC_URL}/${key}`;
+  return { url, key };
+};
+
+const deleteImage = async (key) => {
+  if (!key) return;
+  await r2.send(new DeleteObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME,
+    Key: key,
+  }));
+};
+
 export const updateProfilePic = async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "No file provided." });
+  }
   try {
-    const { profileImageURL } = req.body || {};
-    const userId = req.user.id; //Same as above, the req should store the user document that is doing this action
+    const userId = req.user.id;
 
-    // If the body was empty, don't waste a database trip
-    if (!profileImageURL) {
-      return res.status(400).json({ error: "No update fields provided." });
-    }
-
-    // Fetch the old user first so we know what image to delete
+    // Fetch the old user first to check if the user exists and get the old profile image URL
     const oldUser = await User.findById(userId);
     if (!oldUser) {
       return res.status(404).json({ message: "User not found." });
     }
     const oldImageUrl = oldUser.profileImageURL;
 
-    // Update the document in MongoDB
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { profileImageURL },
-      { returnDocument: "after", runValidators: true }
-    );
+    const { url: newImageURL, key: newImageKey } = await uploadImage(req.file);
 
-    // Delete the old profile image from R2 if it exists and a new one is being uploaded
-    if (oldImageUrl && profileImageURL !== oldImageUrl) {
-      const key = oldImageUrl.replace(`${process.env.R2_PUBLIC_URL}/`, "");
-
-      await r2.send(new DeleteObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: key,
-      }));
+    let updatedUser;
+    try {
+      // Update the document in MongoDB
+      updatedUser = await User.findByIdAndUpdate(
+        userId,
+        { profileImageURL: newImageURL },
+        { returnDocument: "after", runValidators: true }
+      );
+    } catch (dbError) {
+      try {
+        // Delete the newly uploaded image from R2 if MongoDB update throws an error
+        await deleteImage(newImageKey);
+      } catch (cleanupError) {
+        console.error("Failed to delete newly uploaded image:", cleanupError);
+      }
+      throw dbError;
+    }
+    // Delete the newly uploaded image from R2 if MongoDB update returns null
+    if (!updatedUser) {
+      try {
+        await deleteImage(newImageKey);
+      } catch (cleanupError) {
+        console.error("Failed to delete newly uploaded image:", cleanupError);
+      }
+      return res.status(404).json({ error: "User not found." });
     }
 
-    if (!updatedUser) {
-      return res.status(404).json({ error: "User not found." });
+    // Delete the old profile image from R2 if it exists and a new one is being uploaded
+    if (oldImageUrl && newImageURL !== oldImageUrl) {
+      try {
+        const key = oldImageUrl.replace(`${process.env.R2_PUBLIC_URL}/`, "");
+        await deleteImage(key);
+      } catch (cleanupError) {
+        console.error("Failed to delete old profile image:", cleanupError);
+      }
     }
 
     res.status(200).json({
@@ -85,8 +132,8 @@ export const updateProfilePic = async (req, res) => {
       },
     });
   } catch (error) {
-    // If it violates the max length of 500 characters, Mongoose validation handles it here
-    res.status(400).json({ error: error.message || "Internal server error." });
+    console.error("Error updating profile picture:", error);
+    return res.status(500).json({ error: "Error updating profile picture." });
   }
 };
 
