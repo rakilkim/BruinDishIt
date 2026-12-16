@@ -20,7 +20,7 @@ import {
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import LogoutIcon from "@mui/icons-material/Logout";
 import SettingsIcon from "@mui/icons-material/Settings";
-import { getAuthUser, clearAuthSession } from "./api/auth";
+import { getAuthUser, clearAuthSession } from "./api/authHelpers";
 
 const resolvePhotoSrc = (value) => {
   if (!value) return "";

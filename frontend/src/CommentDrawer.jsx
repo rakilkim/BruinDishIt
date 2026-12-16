@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import heic2any from "heic2any";
-import { getAuthUser } from "./api/auth";
+import { getAuthUser } from "./api/authHelpers";
 import { createReview, fetchReviews, reactToReview, updateReview, deleteReview } from "./api/dining";
 
 import "./styles/CommentDrawer.css";

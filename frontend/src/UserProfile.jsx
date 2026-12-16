@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Alert } from "@mui/material";
 import heic2any from "heic2any";
-import { getAuthUser, clearAuthSession, getUserProfileAndReviews, deleteAccount } from "./api/auth";
-import { updatePW, updateProfilePic } from "./api/auth";
+import { getUserProfileAndReviews, deleteAccount, updatePW, updateProfilePic } from "./api/auth";
+import { getAuthUser, clearAuthSession } from "./api/authHelpers";
 import "./styles/UserProfile.css";
 import {
   Box,

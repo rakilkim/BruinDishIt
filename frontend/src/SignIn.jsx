@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { loginUser, saveAuthSession } from "./api/auth";
+import { loginUser } from "./api/auth";
+import { saveAuthSession } from "./api/authHelpers";
 import { useForm } from "./hooks/useForm";
 import "./styles/SignIn.css";
 import {
