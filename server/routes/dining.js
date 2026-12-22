@@ -180,7 +180,7 @@ async function getReviews(id, idField, req, res, next) {
 			.lean();
 
 		return res.json({
-			reviews: reviews.map(mapReviewForDrawer),
+			reviews: reviews.map((review) => mapReviewForDrawer(review)),
 			photos: reviews
 				.filter((review) => review.imageUrl)
 				.map((review) => ({
@@ -572,11 +572,12 @@ async function deleteReview(id, idField, reviewId, req, res, next) {
 
 		// delete image from R2 if it exists
 		if (review.imageUrl) {
-			const key = review.imageUrl.replace(`${process.env.R2_PUBLIC_URL}/`, "");
-			await r2.send(new DeleteObjectCommand({
-				Bucket: process.env.R2_BUCKET_NAME,
-				Key: key,
-			}));
+			try {
+				const key = review.imageUrl.replace(`${process.env.R2_PUBLIC_URL}/`, "");
+				await deleteImage(key);
+			} catch (cleanupError) {
+				console.error("Review deleted, but image cleanup failed:", cleanupError);
+			}
 		}
 
 		await updateReviewStats(id, idField);
