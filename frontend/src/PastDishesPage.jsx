@@ -140,25 +140,6 @@ const PastDishesPage = () => {
       <Container className="dining-container">
         <Box
           className="location-box"
-          sx={{
-            position: "relative",
-            mb: 4,
-            p: 3.5,
-            borderRadius: "0 0 15px 15px",
-            backgroundColor: "#ffffff",
-            border: "1px solid rgba(0,0,0,0.06)",
-            backdropFilter: "blur(12px)",
-
-            "&::before": {
-              content: '""',
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: 4,
-              backgroundColor: "#1976d2",
-            },
-          }}
         >
           <Box className="location-header">
             <Box sx={{ width: "100%" }}>
@@ -184,11 +165,11 @@ const PastDishesPage = () => {
             </Box>
             <Stack
               direction="row"
-              spacing={2}
               sx={{
                 display: "flex",
                 alignItems: "center",
                 flexWrap: "wrap",
+                gap: 2,
               }}
             >
               {/* Rating */}
@@ -217,7 +198,7 @@ const PastDishesPage = () => {
                     mb: 0.75,
                   }}
                 >
-                  Overall Rating
+                  Dining Hall Rating
                 </Typography>
 
                 <RatingBox
@@ -229,7 +210,6 @@ const PastDishesPage = () => {
               {/* Location Reviews and All-Time Menu Buttons */}
               <Stack
                 spacing={1.25}
-                className="pills-stack"
               >
                 <Button
                   variant="outlined"
@@ -244,16 +224,14 @@ const PastDishesPage = () => {
                   }
                   className="pill pill--reviews"
                 >
-                  View Location Reviews
+                  Dining Hall Reviews
                 </Button>
-
                 <Button
                   component={Link}
                   to={`/dining/${name}`}
                   variant="contained"
                   disableElevation
                   className="pill pill--history"
-                  sx={{ width: 'fit-content' }}
                 >
                   Back to Today
                 </Button>

@@ -9,7 +9,7 @@
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  padding: 56px 32px 24px;
+  padding: 90px 32px 24px;
   box-sizing: border-box;
 }
 
@@ -30,14 +30,10 @@
 }
 
 .profile-pic.MuiAvatar-root {
-    width: 170px;
-    height: 170px;
-    background-color: #a5a1a1;
-    color: white;
-}
-
-.profile-pic svg{
-    font-size: 150px;
+  width: 170px;
+  height: 170px;
+  background-color: #a5a1a1;
+  color: white;
 }
 
 .profile-info {
@@ -48,14 +44,14 @@
 }
 
 .profile-username.MuiTypography-root {
-    font-weight: 700;
+  font-weight: 700;
 }
 
-.profile-tabs-box{
-    border: 1px solid #d0d0d0;
-    border-radius: 6px;
-    overflow: hidden;
-    margin-top: 20px;
+.profile-tabs-box {
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 20px;
 }
 
 .profile-tabs {
@@ -86,7 +82,8 @@
 
 /* selected tab */
 .profile-tabs .Mui-selected {
-  color: #1976d2; /* primary.main */
+  color: #1976d2;
+  /* primary.main */
   font-weight: 600;
 }
 
@@ -111,10 +108,10 @@
   width: 100%;
 }
 
-.settings-form .MuiButton-root{
-    padding: 10px;
-    font-weight: 600;
-    border-radius: 10px;
+.settings-form .MuiButton-root {
+  padding: 10px;
+  font-weight: 600;
+  border-radius: 10px;
 }
 
 .danger-zone {
@@ -133,7 +130,7 @@
   border-radius: 10px;
 }
 
-.posts {
+.post-container {
   width: 100%;
   min-height: 240px;
   display: flex;
@@ -142,6 +139,20 @@
   gap: 16px;
   box-sizing: border-box;
 }
+
+.post {
+  padding: 16px;
+  cursor: pointer;
+  border: 1px solid #d0d0d0;
+
+}
+
+.post:hover {
+  border-color: #1976d2;
+  background-color: rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease-in-out;
+}
+
 
 .profile-signout-button.MuiButton-root {
   display: block;
@@ -158,6 +169,44 @@
 
 .joined {
   font-size: 0.9rem;
-  color: rgba(0, 0, 0, 0.6); 
+  color: rgba(0, 0, 0, 0.6);
   line-height: 1.4;
+}
+
+@media (max-width: 700px) {
+  .profile-container {
+    padding: 56px 16px 24px;
+  }
+
+  .profile-box {
+    padding: 16px;
+  }
+
+  .profile-pic.MuiAvatar-root {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+@media (max-width: 500px) {
+  .profile-container {
+    padding: 56px 4px 24px;
+  }
+
+  .profile-box {
+    padding: 8px;
+  }
+
+  .profile-pic.MuiAvatar-root {
+    width: 100px;
+    height: 100px;
+  }
+
+  .profile-tab-content {
+    padding: 16px 8px;
+  }
+
+  .post {
+    padding: 12px;
+  }
 }

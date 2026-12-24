@@ -205,7 +205,7 @@ const CommentDrawer = ({ item, onClose }) => {
       try {
         const converted = await heic2any({ blob: file, toType: "image/jpeg" });
         file = new File([converted], file.name.replace(/\.heic$/i, ".jpg"), { type: "image/jpeg" });
-        
+
       } catch (err) {
         console.error("HEIC conversion failed", err);
         event.target.value = "";
@@ -713,7 +713,7 @@ const CommentDrawer = ({ item, onClose }) => {
                   m: 2,
                   "@media (max-width: 600px)": {
                     m: 1,
-                  }
+                  },
                 }}>
                 <TextField
                   label="Review"
@@ -769,7 +769,7 @@ const CommentDrawer = ({ item, onClose }) => {
                       aria-label="Take photo"
                       onClick={() => cameraInputRef.current?.click()}
                       className="upload-icon"
-                      sx={{"@media (pointer: fine)": { display: "none" },}}
+                      sx={{ "@media (pointer: fine)": { display: "none" }, }}
                     >
                       <CameraAltOutlinedIcon fontSize="small" />
                     </IconButton>
@@ -779,30 +779,32 @@ const CommentDrawer = ({ item, onClose }) => {
                     </Typography>
                   </Box>
                 </Stack>
-
-                <Button
-                  variant="contained"
-                  disableElevation
-                  disabled={!isFormValid || isSubmitting || isLoading}
-                  onClick={handleSubmit}
-                  sx={{
-                    bgcolor: isFormValid ? READY_BUTTON_COLOR : "grey.400",
-                    color: "white",
-                    alignSelf: "flex-start",
-                    "&:hover": { bgcolor: isFormValid ? "#2c974b" : "grey.400" },
-                    "&.Mui-disabled": { bgcolor: "grey.300", color: "grey.600" },
-                  }}
-                >
-                  {submitLabel}
-                </Button>
-                {isEditing && (
-                  <Button disabled={isSubmitting || isLoading}
-                    onClick={resetForm}
-                    variant="outlined"
+                <Stack direction="row" spacing={2}>
+                  <Button
+                    variant="contained"
+                    disableElevation
+                    disabled={!isFormValid || isSubmitting || isLoading}
+                    onClick={handleSubmit}
+                    sx={{
+                      bgcolor: isFormValid ? READY_BUTTON_COLOR : "grey.400",
+                      color: "white",
+                      alignSelf: "flex-start",
+                      "&:hover": { bgcolor: isFormValid ? "#2c974b" : "grey.400" },
+                      "&.Mui-disabled": { bgcolor: "grey.300", color: "grey.600" },
+                    }}
                   >
-                    CANCEL EDIT
+                    {submitLabel}
                   </Button>
-                )}
+                  {isEditing && (
+                    <Button disabled={isSubmitting || isLoading}
+                      onClick={resetForm}
+                      variant="outlined"
+                      color="error"
+                    >
+                      CANCEL
+                    </Button>
+                  )}
+                </Stack>
               </Stack>
             </Collapse>
           </Box>

@@ -286,7 +286,7 @@ function UserProfile() {
                 <Box className="danger-zone">
                   <Typography variant="h6">Delete Account</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Permanently delete your account and all of your reviews.
+                    Permanently delete your account and all of your reviews. Type "Delete Account" below.
                   </Typography>
                   <TextField
                     label='Type "Delete Account" to confirm'
@@ -312,7 +312,7 @@ function UserProfile() {
             )}
 
             {tab === (isOwnProfile ? 1 : 0) && (
-              <Box className="posts" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box className="post-container">
                 {posts.length === 0 ? (
                   <Typography variant="body1" color="text.secondary">
                     No reviews yet!
@@ -323,16 +323,7 @@ function UserProfile() {
                     const itemId = post.itemId?._id || post.hallId?._id; // will be hallId for hall reviews, itemId for item reviews;
                     const isHall = !post.itemId; // if itemId is null, it's a hall review
                     return (
-                      <Paper key={post._id} variant="outlined"
-                        sx={{
-                          p: 3,
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease-in-out',
-                          '&:hover': {
-                            borderColor: 'primary.main',
-                            backgroundColor: 'action.hover'
-                          }
-                        }}
+                      <Paper key={post._id} className="post" variant="elevation" elevation={1}
                         onClick={() => {
                           if (hallSlug && itemId) {
                             if (isHall) {

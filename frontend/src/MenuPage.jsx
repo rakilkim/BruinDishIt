@@ -163,24 +163,6 @@ const MenuPage = () => {
         {/* Title */}
         <Box
           className="location-box"
-          sx={{
-            position: "relative",
-            p: 3.5,
-            borderRadius: "0 0 15px 15px",
-            backgroundColor: "#ffffff",
-            border: "1px solid rgba(0,0,0,0.06)",
-            backdropFilter: "blur(12px)",
-
-            "&::before": {
-              content: '""',
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: 4,
-              backgroundColor: "#1976d2",
-            },
-          }}
         >
           <Box className="location-header">
             <Box sx={{ width: "100%" }}>
@@ -239,7 +221,7 @@ const MenuPage = () => {
                     mb: 0.75,
                   }}
                 >
-                  Overall Rating
+                  Dining Hall Rating
                 </Typography>
 
                 <RatingBox
@@ -251,7 +233,6 @@ const MenuPage = () => {
               {/* Location Reviews and All-Time Menu Buttons */}
               <Stack
                 spacing={1.25}
-                className="pills-stack"
               >
                 <Button
                   variant="outlined"
@@ -266,16 +247,15 @@ const MenuPage = () => {
                   }
                   className="pill pill--reviews"
                 >
-                  View Location Reviews
+                  Dining Hall Reviews
                 </Button>
-
                 <Button
                   variant="contained"
                   disableElevation
                   onClick={() => navigate(`/dining/${name}/items`)}
                   className="pill pill--history"
                 >
-                  View All-Time Menu Items
+                  View Past Menu Items
                 </Button>
               </Stack>
 
@@ -336,7 +316,7 @@ const MenuPage = () => {
                 onClick={() => navigate(`/dining/${name}/items`)}
                 className="all-time-menu-link"
               >
-                View All-Time Menu Items
+                View Past Menu Items
               </Typography>
               <Typography variant="h4" className="location-status">
                 instead.
