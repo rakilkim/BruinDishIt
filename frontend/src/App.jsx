@@ -54,7 +54,7 @@ function Home() {
   const [diningHalls, setDiningHalls] = useState([]);
   const [error, setError] = useState("");
   const [sizeMetric, setSizeMetric] = useState("reviews");
-  const [layoutMode, setLayoutMode] = useState("circles");
+  const [layoutMode, setLayoutMode] = useState("list");
 
   useEffect(() => {
     const controller = new AbortController();
