@@ -349,7 +349,7 @@ function UserProfile() {
                               post.hallId?.name
                             )}
                           </Typography>
-                          <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1.1rem' }}>
+                          <Typography variant="body1" sx={{ fontSize: '1.1rem', color: 'primary.main' }}>
                             Rating: {post.rating} / 5
                           </Typography>
                         </Box>

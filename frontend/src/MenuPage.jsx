@@ -325,8 +325,8 @@ const MenuPage = () => {
           </Container>
         ) :
           (
-            <Container>              {/* Jump To Section */}
-              < Box
+            <Container sx={{ px: 0 }}>              {/* Jump To Section */}
+              <Box
                 sx={{
                   mb: 5,
                   display: "flex",
@@ -422,9 +422,15 @@ const MenuPage = () => {
                       p: 4,
                       borderRadius: 4,
                       scrollMarginTop: "100px",
+                      "@media (max-width: 700px)": {
+                        p: 1,
+                      },
+                      "@media (max-width: 600px)": {
+                        p: 0,
+                      },
                     }}
                   >
-                    <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>
+                    <Typography variant="h4" sx={{ fontWeight: 700, p: 2 }}>
                       {MEALS[mealType].label || mealType}
                     </Typography>
 
